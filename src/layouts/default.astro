@@ -57,8 +57,13 @@ import Head from '../components/head.astro';
 		}
 	}
 
+	/* neutral while spinning, like the page before its tint */
 	::selection {
-		/* a stronger tint than the page, toned towards the base so the text stays readable */
-		background: color-mix(in oklab, var(--accent, Highlight) 50%, var(--background));
+		background: color-mix(in oklab, light-dark(#000, #fff) 15%, var(--background));
+	}
+
+	/* a stronger tint than the page, toned towards the base so the text stays readable */
+	.done ::selection {
+		background: color-mix(in oklab, var(--accent) 50%, var(--background));
 	}
 </style>
