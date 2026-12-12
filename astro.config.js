@@ -33,6 +33,8 @@ export default defineConfig({
 	site: 'https://youare.fyi/',
 	trailingSlash: 'always',
 	vite: {
-		plugins: [voidPlugin()],
+		plugins: [
+			voidPlugin(),
+		],
 	},
 });
