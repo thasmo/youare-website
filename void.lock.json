@@ -7,6 +7,7 @@
     ],
     "name": "thasmo-youare-website",
     "preview_urls": false,
+    "previews": {},
     "routes": [
       {
         "custom_domain": true,
@@ -37,7 +38,8 @@
       }
     ],
     "workers_dev": false,
-    "account_id": "5455564c18509e8c576d34d35cca8137"
+    "account_id": "5455564c18509e8c576d34d35cca8137",
+    "previews": {}
   },
-  "text": "{\n  \"compatibility_date\": \"2026-12-12\",\n  \"compatibility_flags\": [\n    \"nodejs_als\"\n  ],\n  \"name\": \"thasmo-youare-website\",\n  \"preview_urls\": false,\n  \"routes\": [\n    {\n      \"custom_domain\": true,\n      \"pattern\": \"youare.fyi\"\n    },\n    {\n      \"custom_domain\": true,\n      \"pattern\": \"www.youare.fyi\"\n    }\n  ],\n  \"workers_dev\": false,\n  \"account_id\": \"5455564c18509e8c576d34d35cca8137\"\n}\n"
+  "text": "{\n  \"compatibility_date\": \"2026-12-12\",\n  \"compatibility_flags\": [\n    \"nodejs_als\"\n  ],\n  \"name\": \"thasmo-youare-website\",\n  \"preview_urls\": false,\n  \"routes\": [\n    {\n      \"custom_domain\": true,\n      \"pattern\": \"youare.fyi\"\n    },\n    {\n      \"custom_domain\": true,\n      \"pattern\": \"www.youare.fyi\"\n    }\n  ],\n  \"workers_dev\": false,\n  \"account_id\": \"5455564c18509e8c576d34d35cca8137\",\n  \"previews\": {}\n}\n"
 }

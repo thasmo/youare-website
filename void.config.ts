@@ -6,6 +6,7 @@ export default defineConfig({
 		compatibility_flags: ['nodejs_als'],
 		name: 'thasmo-youare-website',
 		preview_urls: false,
+		previews: {},
 		routes: [
 			{ custom_domain: true, pattern: 'youare.fyi' },
 			{ custom_domain: true, pattern: 'www.youare.fyi' },
