@@ -104,7 +104,9 @@ if (!Object.hasOwn(words, hash)) {
 }
 const reload = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'reload';
 const count = 30;
-let current = !reload && Object.hasOwn(words, hash) ? hash : random();
+let current = !reload && Object.hasOwn(words, hash)
+	? hash
+	: random();
 let spinning = false;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -115,7 +117,11 @@ function spin(final: string) {
 
 	const height = element.offsetHeight;
 	// one word above the final one keeps the reel looking endless when it stops
-	const items = [random(), final, ...Array.from({ length: count }, random)];
+	const items = [
+		random(),
+		final,
+		...Array.from({ length: count }, random),
+	];
 	const reel = document.createElement('span');
 	const column = document.createElement('span');
 	reel.className = 'reel';
@@ -131,14 +137,21 @@ function spin(final: string) {
 	const from = element.getBoundingClientRect().width;
 	text.textContent = label(final);
 	const to = element.getBoundingClientRect().width;
-	animate(element, { width: [`${from}px`, `${to}px`] }, { duration: reduced ? 0 : 0.5, ease: 'easeOut' }).then(() => {
+	animate(element, {
+		width: [`${from}px`, `${to}px`],
+	}, {
+		duration: reduced ? 0 : 0.5,
+		ease: 'easeOut',
+	}).then(() => {
 		element.style.width = '';
 	});
 
 	element.append(reel);
 
 	// scroll the column down until the final word (second item) sits in the middle line
-	const scroll = animate(column, { transform: [`translateY(${-count * height}px)`, 'translateY(0px)'] }, {
+	const scroll = animate(column, {
+		transform: [`translateY(${-count * height}px)`, 'translateY(0px)'],
+	}, {
 		duration: reduced ? 0 : 3,
 		ease: 'easeOut',
 	});
@@ -189,7 +202,9 @@ document.fonts.ready.then(() => {
 	// a letter key picks a word starting with that letter, space any word
 	document.addEventListener('keydown', (event) => {
 		if (!event.ctrlKey && !event.metaKey && !event.altKey) {
-			next(event.key === ' ' ? '' : event.key.toLowerCase());
+			next(event.key === ' '
+				? ''
+				: event.key.toLowerCase());
 		}
 	});
 
