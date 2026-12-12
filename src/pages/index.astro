@@ -1,0 +1,197 @@
+---
+import Layout from '../layouts/default.astro';
+---
+<Layout>
+	<main class="text-[clamp(2rem,8vw,6rem)] flex h-full items-center justify-center overflow-hidden">
+		<h1 class="font-medium m-0 text-center invisible">
+			<span class="tracking-[-0.025em]">You are</span>{' '}
+
+			<span id="word" class="text-left inline-block whitespace-nowrap relative">
+				<span>😎 awesome</span>
+			</span>
+
+			<span class="period">.</span>
+		</h1>
+	</main>
+
+	<noscript><style>h1, .period { opacity: 1 !important; visibility: visible !important; }</style></noscript>
+</Layout>
+
+<style is:global>
+	/* taps spin the reel, so double-tap zoom would only get in the way */
+	main {
+		touch-action: manipulation;
+	}
+
+	#word {
+		font-family: var(--font-pacifico);
+	}
+
+	/* the invisible final word keeps the sentence laid out and centered for it */
+	#word:has(.reel) > span:first-child {
+		visibility: hidden;
+	}
+
+	/* 3-line window centered on the word, fading out towards top and bottom */
+	#word .reel {
+		position: absolute;
+		top: -100%;
+		left: 0;
+		height: 300%;
+		overflow: hidden;
+		user-select: none;
+		mask-image: linear-gradient(transparent, #000 33.3% 66.7%, transparent);
+	}
+
+	#word .reel span {
+		display: block;
+	}
+
+	.done #word .reel > span > span:not(:nth-child(2)) {
+		opacity: 0;
+	}
+
+	/* a margin rather than a space, so the period can't wrap onto its own line */
+	.period {
+		margin-left: 0.2em;
+		opacity: 0;
+	}
+
+	.done .period {
+		opacity: 1;
+	}
+
+	@keyframes fade-in {
+		from {
+			opacity: 0;
+		}
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		/* runs once the script reveals the sentence */
+		h1:not(.invisible) {
+			animation: fade-in 1s ease-out;
+		}
+
+		#word .reel span,
+		.period {
+			transition: opacity var(--fade);
+		}
+	}
+</style>
+
+<script>
+import { animate } from 'motion/mini';
+import words from '../words';
+
+const list = Object.keys(words);
+const pick = (from: string[]) => from[Math.floor(Math.random() * from.length)]!;
+const random = () => pick(list);
+const label = (word: string) => `${words[word]!.emoji} ${word}`;
+const element = document.querySelector<HTMLElement>('#word')!;
+const text = element.firstElementChild as HTMLElement;
+// accept a plain word (#snazzy) as well as the base64 form the page writes
+let hash = location.hash.slice(1);
+if (!Object.hasOwn(words, hash)) {
+	try {
+		hash = atob(hash);
+	}
+	catch {}
+}
+const reload = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'reload';
+const count = 30;
+let current = !reload && Object.hasOwn(words, hash) ? hash : random();
+let spinning = false;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function spin(final: string) {
+	spinning = true;
+	current = final;
+	document.body.classList.remove('done');
+
+	const height = element.offsetHeight;
+	// one word above the final one keeps the reel looking endless when it stops
+	const items = [random(), final, ...Array.from({ length: count }, random)];
+	const reel = document.createElement('span');
+	const column = document.createElement('span');
+	reel.className = 'reel';
+	reel.ariaHidden = 'true';
+	column.append(...items.map((word) => {
+		const item = document.createElement('span');
+		item.textContent = label(word);
+		return item;
+	}));
+	reel.append(column);
+
+	// glide the sentence to the new word's width instead of jumping
+	const from = element.getBoundingClientRect().width;
+	text.textContent = label(final);
+	const to = element.getBoundingClientRect().width;
+	animate(element, { width: [`${from}px`, `${to}px`] }, { duration: reduced ? 0 : 0.5, ease: 'easeOut' }).then(() => {
+		element.style.width = '';
+	});
+
+	element.append(reel);
+
+	// scroll the column down until the final word (second item) sits in the middle line
+	const scroll = animate(column, { transform: [`translateY(${-count * height}px)`, 'translateY(0px)'] }, {
+		duration: reduced ? 0 : 3,
+		ease: 'easeOut',
+	});
+
+	// the title follows whichever word is in the middle line
+	let running = true;
+	const track = () => {
+		// a frame already queued when the scroll ends must not overwrite the final title
+		if (!running) {
+			return;
+		}
+		const index = 1 - Math.round(new DOMMatrix(getComputedStyle(column).transform).m42 / height);
+		const title = `You are ${label(items[index]!)}`;
+		if (document.title !== title) {
+			document.title = title;
+		}
+		requestAnimationFrame(track);
+	};
+	track();
+
+	scroll.then(() => {
+		running = false;
+		document.body.style.setProperty('--accent', words[final]!.color);
+		document.body.classList.add('done');
+		document.title = `You are ${label(final)}.`;
+		Promise.all(document.getAnimations().map(animation => animation.finished)).then(() => {
+			reel.remove();
+			history.replaceState(null, '', `#${btoa(final)}`);
+			spinning = false;
+		});
+	});
+}
+
+document.fonts.ready.then(() => {
+	spin(current);
+	element.parentElement!.classList.remove('invisible');
+
+	// spin to a new word starting with the prefix ('' for any)
+	const next = (prefix: string) => {
+		const matches = list.filter(word => word !== current && word.startsWith(prefix));
+		if (!spinning && matches.length > 0) {
+			spin(pick(matches));
+		}
+	};
+
+	// a letter key picks a word starting with that letter, space any word
+	document.addEventListener('keydown', (event) => {
+		if (!event.ctrlKey && !event.metaKey && !event.altKey) {
+			next(event.key === ' ' ? '' : event.key.toLowerCase());
+		}
+	});
+
+	// a click or tap picks any word, unless it ended selecting text
+	document.addEventListener('click', () => {
+		if (!getSelection()?.toString()) {
+			next('');
+		}
+	});
+});
+</script>

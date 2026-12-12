@@ -1,0 +1,18 @@
+---
+import { Font } from 'astro:assets';
+
+interface Props {
+	description?: string;
+	title?: string;
+}
+
+const { description = 'You are ...', title = 'youare.fyi' } = Astro.props;
+---
+<meta charset="utf-8" />
+<title>{title}</title>
+<meta name="description" content={description} />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="sitemap" href="/sitemap-index.xml" />
+<Font cssVariable="--font-pacifico" preload />
+<Font cssVariable="--font-space-grotesk" preload />
