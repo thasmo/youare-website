@@ -15,6 +15,7 @@ import Head from '../components/head.astro';
 	:root {
 		--background: light-dark(#f0f0f0, #0f0f0f);
 		--fade: 0.25s;
+		--ink: light-dark(#0f0f0f, #f0f0f0);
 
 		color-scheme: light dark;
 	}
@@ -31,7 +32,7 @@ import Head from '../components/head.astro';
 
 		/* darkening grows with the tint, so the page starts out flat */
 		background: radial-gradient(circle, var(--base), color-mix(in oklab, var(--base), #000 calc(var(--tint) * 0.6)));
-		color: light-dark(#0f0f0f, #f0f0f0);
+		color: var(--ink);
 		font-family: var(--font-space-grotesk);
 	}
 
