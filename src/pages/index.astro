@@ -4,10 +4,10 @@ import Layout from '../layouts/default.astro';
 <Layout>
 	<main class="text-[clamp(2rem,8vw,6rem)] flex h-full items-center justify-center overflow-hidden">
 		<h1 class="font-medium m-0 text-center invisible">
-			<span class="tracking-[-0.025em]">You are</span>{' '}
+			<span class="tracking-[-0.05em]">You are</span>{' '}
 
 			<span id="word" class="text-left inline-block whitespace-nowrap relative">
-				<span>😎 awesome</span>
+				<span>😎 <span class="name">awesome</span></span>
 			</span>
 
 			<span class="period">.</span>
@@ -32,23 +32,33 @@ import Layout from '../layouts/default.astro';
 		visibility: hidden;
 	}
 
-	/* 3-line window centered on the word, fading out towards top and bottom */
+	/* the column starts one line above the word; the script fades and blurs words away from the middle */
 	#word .reel {
 		position: absolute;
 		top: -100%;
 		left: 0;
-		height: 300%;
-		overflow: hidden;
 		user-select: none;
-		mask-image: linear-gradient(transparent, #000 33.3% 66.7%, transparent);
 	}
 
-	#word .reel span {
+	/* the column too: transforms don't apply to inline elements */
+	#word .reel > span,
+	#word .reel > span > span {
 		display: block;
 	}
 
-	.done #word .reel > span > span:not(:nth-child(2)) {
-		opacity: 0;
+	/* the word alone gets the gradient: a transparent fill would also hide the emoji */
+	#word .name {
+		background: linear-gradient(90deg, var(--from), var(--to));
+		background-clip: text;
+		color: transparent;
+
+		/* the script font's swashes overhang the box, and the background only paints inside it */
+		margin-inline: -0.2em;
+		padding: 0.2em;
+
+		/* follows the page tint, so it fades in after the snap and stays plain while spinning */
+		--from: color-mix(in oklab, var(--accent, #000) calc(var(--tint) * 3.2), var(--ink));
+		--to: color-mix(in oklab, var(--accent, #000) calc(var(--tint) * 1.6), var(--ink));
 	}
 
 	/* a margin rather than a space, so the period can't wrap onto its own line */
@@ -73,7 +83,11 @@ import Layout from '../layouts/default.astro';
 			animation: fade-in 1s ease-out;
 		}
 
-		#word .reel span,
+		/* only once done: while spinning the script sets these every frame */
+		.done #word .reel > span > span {
+			transition: opacity var(--fade), filter var(--fade);
+		}
+
 		.period {
 			transition: opacity var(--fade);
 		}
@@ -87,7 +101,13 @@ import words from '../words';
 const list = Object.keys(words);
 const pick = (from: string[]) => from[Math.floor(Math.random() * from.length)]!;
 const random = () => pick(list);
-const label = (word: string) => `${words[word]!.emoji} ${word}`;
+// the word gets its own element so only it is colorized, not the emoji
+function label(target: HTMLElement, word: string) {
+	const name = document.createElement('span');
+	name.className = 'name';
+	name.textContent = word;
+	target.replaceChildren(`${words[word]!.emoji} `, name);
+}
 const element = document.querySelector<HTMLElement>('#word')!;
 const text = element.firstElementChild as HTMLElement;
 const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')!;
@@ -126,16 +146,17 @@ function spin(final: string) {
 	const column = document.createElement('span');
 	reel.className = 'reel';
 	reel.ariaHidden = 'true';
-	column.append(...items.map((word) => {
+	const nodes = items.map((word) => {
 		const item = document.createElement('span');
-		item.textContent = label(word);
+		label(item, word);
 		return item;
-	}));
+	});
+	column.append(...nodes);
 	reel.append(column);
 
 	// glide the sentence to the new word's width instead of jumping
 	const from = element.getBoundingClientRect().width;
-	text.textContent = label(final);
+	label(text, final);
 	const to = element.getBoundingClientRect().width;
 	animate(element, {
 		width: [`${from}px`, `${to}px`],
@@ -156,6 +177,18 @@ function spin(final: string) {
 		ease: 'easeOut',
 	});
 
+	// words fade out and blur with their distance (in lines) from the middle line, gone at spread
+	const fade = (position: number, spread: number) => {
+		nodes.forEach((item, index) => {
+			const distance = Math.min(Math.abs(index - position) / spread, 1);
+			item.style.opacity = `${1 - distance}`;
+			// no filter on words that can't be seen, so they cost nothing to draw
+			item.style.filter = distance < 1
+				? `blur(${distance * 0.15}em)`
+				: '';
+		});
+	};
+
 	// the title and favicon follow whichever word is in the middle line
 	let running = true;
 	const track = () => {
@@ -163,7 +196,9 @@ function spin(final: string) {
 		if (!running) {
 			return;
 		}
-		const index = 1 - Math.round(new DOMMatrix(getComputedStyle(column).transform).m42 / height);
+		const position = 1 - new DOMMatrix(getComputedStyle(column).transform).m42 / height;
+		fade(position, 1.5);
+		const index = Math.round(position);
 		const title = `You are ${items[index]}`;
 		if (document.title !== title) {
 			document.title = title;
@@ -177,6 +212,8 @@ function spin(final: string) {
 		running = false;
 		document.body.style.setProperty('--accent', words[final]!.color);
 		document.body.classList.add('done');
+		// only the final word stays, the neighbors fade out
+		fade(1, 1);
 		document.title = `You are ${final}.`;
 		favicon(final);
 		Promise.all(document.getAnimations().map(animation => animation.finished)).then(() => {
