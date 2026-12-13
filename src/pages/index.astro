@@ -95,7 +95,7 @@ import Layout from '../layouts/default.astro';
 </style>
 
 <script>
-import { animate } from 'motion/mini';
+import { animate } from 'motion';
 import words from '../words';
 
 const list = Object.keys(words);
@@ -169,14 +169,6 @@ function spin(final: string) {
 
 	element.append(reel);
 
-	// scroll the column down until the final word (second item) sits in the middle line
-	const scroll = animate(column, {
-		transform: [`translateY(${-count * height}px)`, 'translateY(0px)'],
-	}, {
-		duration: reduced ? 0 : 3,
-		ease: 'easeOut',
-	});
-
 	// words fade out and blur with their distance (in lines) from the middle line, gone at spread
 	const fade = (position: number, spread: number) => {
 		nodes.forEach((item, index) => {
@@ -189,27 +181,25 @@ function spin(final: string) {
 		});
 	};
 
-	// the title and favicon follow whichever word is in the middle line
-	let running = true;
-	const track = () => {
-		// a frame already queued when the scroll ends must not overwrite the final title
-		if (!running) {
-			return;
-		}
-		const position = 1 - new DOMMatrix(getComputedStyle(column).transform).m42 / height;
-		fade(position, 1.5);
-		const index = Math.round(position);
-		const title = `You are ${items[index]}`;
-		if (document.title !== title) {
-			document.title = title;
-			favicon(items[index]!);
-		}
-		requestAnimationFrame(track);
-	};
-	track();
+	// scroll the column down until the final word (second item) sits in the middle line;
+	// one value drives both the transform and the fade, as reading the transform back can lag the screen (iOS)
+	const scroll = animate(1 + count, 1, {
+		duration: reduced ? 0 : 3,
+		ease: 'easeOut',
+		onUpdate: (position) => {
+			column.style.transform = `translateY(${(1 - position) * height}px)`;
+			fade(position, 1.5);
+			// the title and favicon follow whichever word is in the middle line
+			const index = Math.round(position);
+			const title = `You are ${items[index]}`;
+			if (document.title !== title) {
+				document.title = title;
+				favicon(items[index]!);
+			}
+		},
+	});
 
 	scroll.then(() => {
-		running = false;
 		document.body.style.setProperty('--accent', words[final]!.color);
 		document.body.classList.add('done');
 		// only the final word stays, the neighbors fade out
