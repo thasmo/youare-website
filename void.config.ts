@@ -5,7 +5,7 @@ export default defineConfig({
 		compatibility_date: '2026-12-12',
 		compatibility_flags: ['nodejs_als'],
 		name: 'thasmo-youare-website',
-		preview_urls: false,
+		preview_urls: true,
 		previews: {},
 		routes: [
 			{ custom_domain: true, pattern: 'youare.fyi' },
