@@ -52,18 +52,21 @@ import Layout from '../layouts/default.astro';
 	}
 
 	/* the word alone gets the gradient: a transparent fill would also hide the emoji */
-	#word .name {
-		background: linear-gradient(90deg, var(--from), var(--to));
-		background-clip: text;
-		color: transparent;
+	/* without color-mix the gradient is invalid and the transparent word would vanish, so it stays plain there */
+	@supports (color: color-mix(in oklab, red, red)) {
+		#word .name {
+			background: linear-gradient(90deg, var(--from), var(--to));
+			background-clip: text;
+			color: transparent;
 
-		/* the script font's swashes overhang the box, and the background only paints inside it */
-		margin-inline: -0.2em;
-		padding: 0.2em;
+			/* the script font's swashes overhang the box, and the background only paints inside it */
+			margin-inline: -0.2em;
+			padding: 0.2em;
 
-		/* follows the page tint, so it fades in after the snap and stays plain while spinning */
-		--from: color-mix(in oklab, var(--accent, #000) calc(var(--tint) * 3.2), var(--ink));
-		--to: color-mix(in oklab, var(--accent, #000) calc(var(--tint) * 1.6), var(--ink));
+			/* follows the page tint, so it fades in after the snap and stays plain while spinning */
+			--from: color-mix(in oklab, var(--accent, #000) calc(var(--tint) * 3.2), var(--ink));
+			--to: color-mix(in oklab, var(--accent, #000) calc(var(--tint) * 1.6), var(--ink));
+		}
 	}
 
 	/* a margin rather than a space, so the period can't wrap onto its own line */
@@ -136,9 +139,26 @@ let current = !reload && Object.hasOwn(words, hash)
 let spinning = false;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// shows the final word: tints the page and updates title, favicon and hash
+function settle(final: string) {
+	document.body.style.setProperty('--accent', words[final]!.color);
+	document.body.classList.add('done');
+	document.title = `You are ${final}.`;
+	favicon(final);
+	history.replaceState(null, '', `#${btoa(final)}`);
+}
+
 function spin(final: string) {
-	spinning = true;
 	current = final;
+
+	// no reel without motion: swapping it in and out within one frame left Safari not painting the word
+	if (reduced) {
+		label(text, final);
+		settle(final);
+		return;
+	}
+
+	spinning = true;
 	document.body.classList.remove('done');
 
 	const height = element.offsetHeight;
@@ -167,7 +187,7 @@ function spin(final: string) {
 	animate(element, {
 		width: [`${from}px`, `${to}px`],
 	}, {
-		duration: reduced ? 0 : 0.5,
+		duration: 0.5,
 		ease: 'easeOut',
 	}).then(() => {
 		element.style.width = '';
@@ -194,14 +214,12 @@ function spin(final: string) {
 	// scroll the column down until the final word (second item) sits in the middle line;
 	// one value drives both the transform and the fade, as reading the transform back can lag the screen (iOS)
 	// a plain frame loop, as motion's own number animation would quadruple the script size
-	const duration = reduced ? 0 : 3000;
+	const duration = 3000;
 	const scroll = new Promise<void>((resolve) => {
 		let start: number | undefined;
 		const step = (now: number) => {
 			start ??= now;
-			const progress = duration
-				? Math.min((now - start) / duration, 1)
-				: 1;
+			const progress = Math.min((now - start) / duration, 1);
 			const position = 1 + count * (1 - easeOut(progress));
 			column.style.transform = `translateY(${(1 - position) * height}px)`;
 			fade(position, 1.5);
@@ -223,15 +241,11 @@ function spin(final: string) {
 	});
 
 	scroll.then(() => {
-		document.body.style.setProperty('--accent', words[final]!.color);
-		document.body.classList.add('done');
+		settle(final);
 		// only the final word stays, the neighbors fade out
 		fade(1, 1);
-		document.title = `You are ${final}.`;
-		favicon(final);
 		Promise.all(document.getAnimations().map(animation => animation.finished)).then(() => {
 			reel.remove();
-			history.replaceState(null, '', `#${btoa(final)}`);
 			spinning = false;
 		});
 	});
