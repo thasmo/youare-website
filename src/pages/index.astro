@@ -52,18 +52,21 @@ import Layout from '../layouts/default.astro';
 	}
 
 	/* the word alone gets the gradient: a transparent fill would also hide the emoji */
-	#word .name {
-		background: linear-gradient(90deg, var(--from), var(--to));
-		background-clip: text;
-		color: transparent;
+	/* without color-mix the gradient is invalid and the transparent word would vanish, so it stays plain there */
+	@supports (color: color-mix(in oklab, red, red)) {
+		#word .name {
+			background: linear-gradient(90deg, var(--from), var(--to));
+			background-clip: text;
+			color: transparent;
 
-		/* the script font's swashes overhang the box, and the background only paints inside it */
-		margin-inline: -0.2em;
-		padding: 0.2em;
+			/* the script font's swashes overhang the box, and the background only paints inside it */
+			margin-inline: -0.2em;
+			padding: 0.2em;
 
-		/* follows the page tint, so it fades in after the snap and stays plain while spinning */
-		--from: color-mix(in oklab, var(--accent, #000) calc(var(--tint) * 3.2), var(--ink));
-		--to: color-mix(in oklab, var(--accent, #000) calc(var(--tint) * 1.6), var(--ink));
+			/* follows the page tint, so it fades in after the snap and stays plain while spinning */
+			--from: color-mix(in oklab, var(--accent, #000) calc(var(--tint) * 3.2), var(--ink));
+			--to: color-mix(in oklab, var(--accent, #000) calc(var(--tint) * 1.6), var(--ink));
+		}
 	}
 
 	/* a margin rather than a space, so the period can't wrap onto its own line */
