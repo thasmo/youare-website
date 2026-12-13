@@ -40,6 +40,11 @@ import Layout from '../layouts/default.astro';
 		user-select: none;
 	}
 
+	/* the script moves the column every frame: its own layer lets the GPU shift it instead of repainting */
+	#word .reel > span {
+		will-change: transform;
+	}
+
 	/* the column too: transforms don't apply to inline elements */
 	#word .reel > span,
 	#word .reel > span > span {
@@ -95,6 +100,7 @@ import Layout from '../layouts/default.astro';
 </style>
 
 <script>
+import { easeOut } from 'motion';
 import { animate } from 'motion/mini';
 import words from '../words';
 
@@ -169,18 +175,14 @@ function spin(final: string) {
 
 	element.append(reel);
 
-	// scroll the column down until the final word (second item) sits in the middle line
-	const scroll = animate(column, {
-		transform: [`translateY(${-count * height}px)`, 'translateY(0px)'],
-	}, {
-		duration: reduced ? 0 : 3,
-		ease: 'easeOut',
-	});
-
 	// words fade out and blur with their distance (in lines) from the middle line, gone at spread
 	const fade = (position: number, spread: number) => {
 		nodes.forEach((item, index) => {
 			const distance = Math.min(Math.abs(index - position) / spread, 1);
+			// most words are far off and already hidden: skip them rather than restyle every frame
+			if (distance === 1 && item.style.opacity === '0') {
+				return;
+			}
 			item.style.opacity = `${1 - distance}`;
 			// no filter on words that can't be seen, so they cost nothing to draw
 			item.style.filter = distance < 1
@@ -189,27 +191,38 @@ function spin(final: string) {
 		});
 	};
 
-	// the title and favicon follow whichever word is in the middle line
-	let running = true;
-	const track = () => {
-		// a frame already queued when the scroll ends must not overwrite the final title
-		if (!running) {
-			return;
-		}
-		const position = 1 - new DOMMatrix(getComputedStyle(column).transform).m42 / height;
-		fade(position, 1.5);
-		const index = Math.round(position);
-		const title = `You are ${items[index]}`;
-		if (document.title !== title) {
-			document.title = title;
-			favicon(items[index]!);
-		}
-		requestAnimationFrame(track);
-	};
-	track();
+	// scroll the column down until the final word (second item) sits in the middle line;
+	// one value drives both the transform and the fade, as reading the transform back can lag the screen (iOS)
+	// a plain frame loop, as motion's own number animation would quadruple the script size
+	const duration = reduced ? 0 : 3000;
+	const scroll = new Promise<void>((resolve) => {
+		let start: number | undefined;
+		const step = (now: number) => {
+			start ??= now;
+			const progress = duration
+				? Math.min((now - start) / duration, 1)
+				: 1;
+			const position = 1 + count * (1 - easeOut(progress));
+			column.style.transform = `translateY(${(1 - position) * height}px)`;
+			fade(position, 1.5);
+			// the title and favicon follow whichever word is in the middle line
+			const index = Math.round(position);
+			const title = `You are ${items[index]}`;
+			if (document.title !== title) {
+				document.title = title;
+				favicon(items[index]!);
+			}
+			if (progress < 1) {
+				requestAnimationFrame(step);
+			}
+			else {
+				resolve();
+			}
+		};
+		requestAnimationFrame(step);
+	});
 
 	scroll.then(() => {
-		running = false;
 		document.body.style.setProperty('--accent', words[final]!.color);
 		document.body.classList.add('done');
 		// only the final word stays, the neighbors fade out
