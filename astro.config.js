@@ -9,7 +9,6 @@ export default defineConfig({
 		configPath: './.void-wrangler.jsonc',
 		imageService: 'passthrough',
 	}),
-	base: '/',
 	fonts: [
 		{
 			cssVariable: '--font-space-grotesk',
