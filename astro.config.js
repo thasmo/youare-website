@@ -13,14 +13,30 @@ export default defineConfig({
 		{
 			cssVariable: '--font-space-grotesk',
 			name: 'Space Grotesk',
-			provider: fontProviders.fontsource(),
-			weights: [500],
+			options: {
+				variants: [
+					{
+						src: ['@fontsource/space-grotesk/files/space-grotesk-latin-500-normal.woff2'],
+						style: 'normal',
+						weight: 500,
+					},
+				],
+			},
+			provider: fontProviders.local(),
 		},
 		{
 			cssVariable: '--font-pacifico',
 			name: 'Pacifico',
-			provider: fontProviders.fontsource(),
-			weights: [400],
+			options: {
+				variants: [
+					{
+						src: ['@fontsource/pacifico/files/pacifico-latin-400-normal.woff2'],
+						style: 'normal',
+						weight: 400,
+					},
+				],
+			},
+			provider: fontProviders.local(),
 		},
 	],
 	integrations: [
